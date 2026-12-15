@@ -1,52 +1,97 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import foodCoverImage from "../assets/available-food-page-cover-image.jpg";
 import FoodCard from "../components/FoodCard.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import SiteHeader from "../components/SiteHeader.jsx";
-import { supabase } from "../lib/supabaseClient.js";
-
-// Sample donations for demonstration
-const sampleFood = [];
+import { loadPosts } from "../utils/postsStorage.js";
 
 function AvailableFoodPage() {
-  const [posts, setPosts] = useState([]);
+  const [posts, setPosts] = useState(loadPosts);
 
+  const [search, setSearch] = useState("");
+  const [selectedLocation, setSelectedLocation] = useState("All locations");
+  const [selectedCategory, setSelectedCategory] = useState("All categories");
+  const [deadlineSort, setDeadlineSort] = useState("none");
+
+  // Load posts from localStorage
   useEffect(() => {
-    async function fetchPosts() {
-      const { data, error } = await supabase
-        .from("food_posts")
-        .select("*")
-        .eq("status", "Available")
-        .order("created_at", { ascending: false });
-
-      if (error) {
-        console.error(error.message);
-      } else {
-        setPosts(data);
-      }
-    }
-
-    fetchPosts();
+    setPosts(loadPosts());
   }, []);
 
-  // Keep community donations separate from sample donations
-  const allFood = [...posts, ...sampleFood];
-
-  // Only show available food
-  const availableFood = allFood.filter(
-    (food) => (food.status || "Available") === "Available",
+  // Get unique locations
+  const locations = useMemo(
+    () =>
+      [...new Set(posts.map((post) => post.location).filter(Boolean))].sort(),
+    [posts],
   );
 
+  // Get unique categories
+  const categories = useMemo(
+    () =>
+      [...new Set(posts.map((post) => post.category).filter(Boolean))].sort(),
+    [posts],
+  );
+
+  // Filter and sort food
+  const availableFood = useMemo(() => {
+    let filtered = posts.filter(
+      (food) => (food.status || "Available") === "Available",
+    );
+
+    // Search by food name or description
+    if (search.trim()) {
+      const query = search.toLowerCase().trim();
+
+      filtered = filtered.filter(
+        (food) =>
+          food.title?.toLowerCase().includes(query) ||
+          food.description?.toLowerCase().includes(query),
+      );
+    }
+
+    // Filter by location
+    if (selectedLocation !== "All locations") {
+      filtered = filtered.filter((food) => food.location === selectedLocation);
+    }
+
+    // Filter by category
+    if (selectedCategory !== "All categories") {
+      filtered = filtered.filter((food) => food.category === selectedCategory);
+    }
+
+    // Sort by deadline
+    if (deadlineSort !== "none") {
+      filtered.sort((a, b) => {
+        const dateA = new Date(a.expiresAt).getTime();
+        const dateB = new Date(b.expiresAt).getTime();
+
+        return deadlineSort === "soonest" ? dateA - dateB : dateB - dateA;
+      });
+    }
+
+    return filtered;
+  }, [posts, search, selectedLocation, selectedCategory, deadlineSort]);
+
   // Latest available donation
-  const latest = availableFood[0];
+  const latest = posts
+    .filter((food) => (food.status || "Available") === "Available")
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
+
+  // Clear all filters
+  function clearFilters() {
+    setSearch("");
+    setSelectedLocation("All locations");
+    setSelectedCategory("All categories");
+    setDeadlineSort("none");
+  }
 
   // Handle food claim
-  const handleClaim = (id) => {
+  function handleClaim(id) {
     const selectedFood = availableFood.find((food) => food.id === id);
 
     if (!selectedFood) return;
 
-    if (String(id).startsWith("sample-")) {
+    if (String(id).startsWith("demo-")) {
       alert(
         "This is a demonstration donation. Real claiming is not available yet.",
       );
@@ -56,7 +101,13 @@ function AvailableFoodPage() {
     alert(
       `You selected ${selectedFood.title}! Claim functionality coming soon.`,
     );
-  };
+  }
+
+  const hasActiveFilters =
+    search ||
+    selectedLocation !== "All locations" ||
+    selectedCategory !== "All categories" ||
+    deadlineSort !== "none";
 
   return (
     <div className="flex min-h-screen flex-col bg-white font-sans text-ink">
@@ -120,24 +171,150 @@ function AvailableFoodPage() {
         {/* Available Food Section */}
         <section id="food-list" className="scroll-mt-16 bg-tint py-20">
           <div className="mx-auto max-w-6xl px-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="text-3xl font-bold tracking-tight text-brand-dark">
-                  Available Food
-                </h2>
+            {/* Section Heading */}
+            <div>
+              <h2 className="text-3xl font-bold tracking-tight text-brand-dark">
+                Available Food
+              </h2>
 
-                <p className="mt-2 text-muted">
-                  {availableFood.length} items ready to collect. Pick what you
-                  need and collect it on time.
+              <p className="mt-2 text-muted">
+                Discover surplus food available in your community.
+              </p>
+            </div>
+
+            {/* Search and Filters */}
+            <div className="mt-8 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-line sm:p-6">
+              {/* Search Bar */}
+              <div className="relative">
+                <svg
+                  className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <circle cx="11" cy="11" r="7" strokeWidth="2" />
+                  <path d="m16 16 4 4" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search food (e.g. Rice, Bread, Fruits...)"
+                  className="w-full rounded-xl border-2 border-line bg-white py-3.5 pr-4 pl-12 transition focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              {/* Filters */}
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Location */}
+                <div>
+                  <label
+                    htmlFor="location-filter"
+                    className="mb-2 block text-sm font-bold text-ink"
+                  >
+                    <span className="mr-2">📍</span>
+                    Location
+                  </label>
+
+                  <select
+                    id="location-filter"
+                    value={selectedLocation}
+                    onChange={(e) => setSelectedLocation(e.target.value)}
+                    className="w-full rounded-xl border-2 border-line bg-white px-4 py-3 focus:border-brand focus:outline-none"
+                  >
+                    <option>All locations</option>
+
+                    {locations.map((location) => (
+                      <option key={location} value={location}>
+                        {location}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Category */}
+                <div>
+                  <label
+                    htmlFor="category-filter"
+                    className="mb-2 block text-sm font-bold text-ink"
+                  >
+                    <span className="mr-2">🍱</span>
+                    Category
+                  </label>
+
+                  <select
+                    id="category-filter"
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="w-full rounded-xl border-2 border-line bg-white px-4 py-3 focus:border-brand focus:outline-none"
+                  >
+                    <option>All categories</option>
+
+                    {categories.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Deadline */}
+                <div>
+                  <label
+                    htmlFor="deadline-filter"
+                    className="mb-2 block text-sm font-bold text-ink"
+                  >
+                    <span className="mr-2">⏰</span>
+                    Sort by deadline
+                  </label>
+
+                  <select
+                    id="deadline-filter"
+                    value={deadlineSort}
+                    onChange={(e) => setDeadlineSort(e.target.value)}
+                    className="w-full rounded-xl border-2 border-line bg-white px-4 py-3 focus:border-brand focus:outline-none"
+                  >
+                    <option value="none">Default order</option>
+                    <option value="soonest">Ending soonest</option>
+                    <option value="latest">Latest deadline</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Results and Clear Filters */}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <p className="text-sm text-muted">
+                  Showing{" "}
+                  <strong className="text-brand-dark">
+                    {availableFood.length}
+                  </strong>{" "}
+                  of{" "}
+                  {
+                    posts.filter(
+                      (food) => (food.status || "Available") === "Available",
+                    ).length
+                  }{" "}
+                  available donations
                 </p>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="text-sm font-bold text-tomato transition hover:text-tomato-dark"
+                  >
+                    Clear all filters ✕
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Demo Notice */}
             <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-              <strong>Demo mode:</strong> Some food listings are sample
-              donations created to demonstrate ShareBite. They are not real
-              offers and cannot be claimed.
+              <strong>Demo mode:</strong> Sample food listings are created to
+              demonstrate ShareBite. They are not real offers and cannot be
+              claimed.
             </div>
 
             {/* Food Cards */}
@@ -152,20 +329,21 @@ function AvailableFoodPage() {
                 <div className="text-5xl">🍱</div>
 
                 <h3 className="mt-5 text-xl font-bold text-brand-dark">
-                  No food available right now
+                  No matching food found
                 </h3>
 
                 <p className="mx-auto mt-2 max-w-md text-muted">
-                  There are currently no food donations available. Check back
-                  soon or share some surplus food with your community.
+                  Try changing your search or filters to discover more available
+                  food.
                 </p>
 
-                <a
-                  href="/"
-                  className="mt-6 inline-block rounded-full bg-brand px-6 py-3 font-bold text-white transition hover:bg-brand-dark"
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="mt-6 rounded-full bg-brand px-6 py-3 font-bold text-white transition hover:bg-brand-dark"
                 >
-                  Back to Home
-                </a>
+                  Clear filters
+                </button>
               </div>
             )}
           </div>

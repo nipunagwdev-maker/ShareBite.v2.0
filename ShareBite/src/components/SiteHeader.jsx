@@ -5,6 +5,8 @@
 // and (only when logged in) the round account button.
 // =====================================================
 
+//this is the site header used in the sharebite website
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../lib/useAuth.js"; // tells us who is logged in
