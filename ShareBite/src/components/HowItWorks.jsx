@@ -1,5 +1,3 @@
-import TeamSection from "./TeamSection.jsx";
-
 const steps = [
   {
     title: "Post it",
@@ -40,7 +38,6 @@ function HowItWorks() {
           ))}
         </ol>
       </div>
-      <TeamSection />
     </section>
   );
 }

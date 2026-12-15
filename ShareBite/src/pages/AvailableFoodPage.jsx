@@ -4,6 +4,7 @@ import FoodCard from "../components/FoodCard.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import SiteHeader from "../components/SiteHeader.jsx";
 import { loadPosts } from "../utils/postsStorage.js";
+import FoodSearchFilters from "../components/food/FoodSearchFilters.jsx";
 
 // Sample donations for demonstration
 const sampleFood = [
@@ -102,18 +103,96 @@ const sampleFood = [
 function AvailableFoodPage() {
   const [posts] = useState(loadPosts);
 
-  // Keep community donations separate from sample donations
+  const [filters, setFilters] = useState({
+    search: "",
+    location: "",
+    category: "",
+    expiry: "",
+    sort: "newest",
+  });
+
   const allFood = [...posts, ...sampleFood];
 
-  // Only show available food
   const availableFood = allFood.filter(
     (food) => (food.status || "Available") === "Available",
   );
 
-  // Latest available donation
+  // Get unique filter options
+  const locations = [
+    ...new Set(availableFood.map((food) => food.location).filter(Boolean)),
+  ].sort();
+
+  const categories = [
+    ...new Set(availableFood.map((food) => food.category).filter(Boolean)),
+  ].sort();
+
+  // Check whether a donation expires today or tomorrow
+  const matchesExpiry = (expiresAt, period) => {
+    if (!period) return true;
+
+    const value = String(expiresAt || "").toLowerCase();
+
+    if (period === "today" && value.startsWith("today")) return true;
+    if (period === "tomorrow" && value.startsWith("tomorrow")) return true;
+
+    const date = new Date(expiresAt);
+
+    if (Number.isNaN(date.getTime())) return false;
+
+    const now = new Date();
+    const target = new Date(now);
+    target.setDate(target.getDate() + (period === "tomorrow" ? 1 : 0));
+
+    return (
+      date.getFullYear() === target.getFullYear() &&
+      date.getMonth() === target.getMonth() &&
+      date.getDate() === target.getDate()
+    );
+  };
+
+  // Apply search and filters
+  const filteredFood = availableFood.filter((food) => {
+    const searchText = filters.search.toLowerCase().trim();
+
+    const matchesSearch =
+      !searchText ||
+      food.title?.toLowerCase().includes(searchText) ||
+      food.description?.toLowerCase().includes(searchText) ||
+      food.category?.toLowerCase().includes(searchText);
+
+    const matchesLocation =
+      !filters.location || food.location === filters.location;
+
+    const matchesCategory =
+      !filters.category || food.category === filters.category;
+
+    const matchesExpiryPeriod = matchesExpiry(food.expiresAt, filters.expiry);
+
+    return (
+      matchesSearch && matchesLocation && matchesCategory && matchesExpiryPeriod
+    );
+  });
+
+  // Sort results
+  const sortedFood = [...filteredFood].sort((a, b) => {
+    if (filters.sort === "newest") {
+      return (
+        new Date(b.createdAt || 0).getTime() -
+        new Date(a.createdAt || 0).getTime()
+      );
+    }
+
+    const dateA = new Date(a.expiresAt).getTime();
+    const dateB = new Date(b.expiresAt).getTime();
+
+    const validA = Number.isNaN(dateA) ? Infinity : dateA;
+    const validB = Number.isNaN(dateB) ? Infinity : dateB;
+
+    return validA - validB;
+  });
+
   const latest = availableFood[0];
 
-  // Handle food claim
   const handleClaim = (id) => {
     const selectedFood = availableFood.find((food) => food.id === id);
 
@@ -150,10 +229,10 @@ function AvailableFoodPage() {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <a
-                href="#food-list"
+                href="#food-search"
                 className="rounded-full bg-tomato px-7 py-3 font-bold text-white transition hover:-translate-y-0.5 hover:bg-tomato-dark"
               >
-                See available food
+                Find Food
               </a>
 
               <a
@@ -193,18 +272,24 @@ function AvailableFoodPage() {
         {/* Available Food Section */}
         <section id="food-list" className="scroll-mt-16 bg-tint py-20">
           <div className="mx-auto max-w-6xl px-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="text-3xl font-bold tracking-tight text-brand-dark">
-                  Available Food
-                </h2>
+            <div>
+              <h2 className="text-3xl font-bold tracking-tight text-brand-dark">
+                Find food in your community
+              </h2>
 
-                <p className="mt-2 text-muted">
-                  {availableFood.length} items ready to collect. Pick what you
-                  need and collect it on time.
-                </p>
-              </div>
+              <p className="mt-2 text-muted">
+                Search and discover available food donations near you.
+              </p>
             </div>
+
+            {/* Search and Filters Component */}
+            <FoodSearchFilters
+              filters={filters}
+              onFilterChange={setFilters}
+              locations={locations}
+              categories={categories}
+              resultCount={sortedFood.length}
+            />
 
             {/* Demo Notice */}
             <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
@@ -214,31 +299,39 @@ function AvailableFoodPage() {
             </div>
 
             {/* Food Cards */}
-            {availableFood.length > 0 ? (
+            {sortedFood.length > 0 ? (
               <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {availableFood.map((food) => (
+                {sortedFood.map((food) => (
                   <FoodCard key={food.id} food={food} onClaim={handleClaim} />
                 ))}
               </div>
             ) : (
               <div className="mt-10 rounded-3xl bg-white px-6 py-16 text-center shadow-sm">
-                <div className="text-5xl">🍱</div>
+                <div className="text-5xl">🔍</div>
 
                 <h3 className="mt-5 text-xl font-bold text-brand-dark">
-                  No food available right now
+                  No matching food found
                 </h3>
 
                 <p className="mx-auto mt-2 max-w-md text-muted">
-                  There are currently no food donations available. Check back
-                  soon or share some surplus food with your community.
+                  Try changing your search or filters to discover other
+                  available donations.
                 </p>
 
-                <a
-                  href="/"
-                  className="mt-6 inline-block rounded-full bg-brand px-6 py-3 font-bold text-white transition hover:bg-brand-dark"
+                <button
+                  onClick={() =>
+                    setFilters({
+                      search: "",
+                      location: "",
+                      category: "",
+                      expiry: "",
+                      sort: "newest",
+                    })
+                  }
+                  className="mt-6 rounded-full bg-brand px-6 py-3 font-bold text-white transition hover:bg-brand-dark"
                 >
-                  Back to Home
-                </a>
+                  Clear filters
+                </button>
               </div>
             )}
           </div>

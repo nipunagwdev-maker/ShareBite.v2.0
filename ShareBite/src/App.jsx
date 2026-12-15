@@ -4,6 +4,7 @@ import AvailableFoodPage from "./pages/AvailableFoodPage.jsx";
 import Posts from "./pages/Posts.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import Contact from "./pages/Contact.jsx";
+import { supabase } from "./lib/supabase";
 
 function App() {
   return (

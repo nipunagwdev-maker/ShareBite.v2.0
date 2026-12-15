@@ -6,7 +6,7 @@ import {
   loadPosts,
   addPost,
   deletePost,
-  updatePost,
+  updatePost, 
 } from "../utils/postsStorage.js";
 
 const inputStyle =
