@@ -7,6 +7,7 @@ import {
   addPost,
   deletePost,
   updatePost,
+  seedDemoPosts,
 } from "../utils/postsStorage.js";
 
 const inputStyle =
@@ -27,7 +28,10 @@ const initialForm = {
 };
 
 function Posts() {
-  const [posts, setPosts] = useState(loadPosts);
+  const [posts, setPosts] = useState(() => {
+    seedDemoPosts();
+    return loadPosts();
+  });
   const [form, setForm] = useState(initialForm);
 
   function handleChange(event) {
