@@ -238,5 +238,3 @@ function Contact() {
 }
 
 export default Contact;
-
-//this is testing, i just need to check

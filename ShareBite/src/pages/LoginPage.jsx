@@ -60,7 +60,7 @@ function LoginPage() {
               />
             </div>
 
-              <button
+            <button
               type="submit"
               disabled={!email.trim() || !password}
               className="w-full rounded-full bg-tomato px-7 py-3 font-bold text-white transition hover:-translate-y-0.5 hover:bg-tomato-dark disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
