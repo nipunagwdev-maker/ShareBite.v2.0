@@ -2,7 +2,7 @@ function HomeHero() {
   return (
     <section
       id="home"
-      className="relative isolate scroll-mt-17 overflow-hidden py-20 md:py-28"
+      className="scroll-mt-50 overflow-hidden pt-30 pb-15 md:pt-26  md:pb-22"
     >
       {/* Background Video */}
       <video
@@ -68,7 +68,6 @@ function HomeHero() {
                 Free
               </span>
             </div>
-
             <div className="mt-5 rounded-full bg-brand p-3 text-center font-bold text-white">
               Claim this food
             </div>

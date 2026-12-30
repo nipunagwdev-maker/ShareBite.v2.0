@@ -1,3 +1,4 @@
+
 export const STORAGE_KEY = "sharebite-posts";
 const DEMO_SEED_KEY = "sharebite-demo-posts-v1";
 
@@ -35,8 +36,7 @@ export function seedDemoPosts() {
       {
         id: "demo-001",
         title: "Fresh Rice & Chicken Curry",
-        description:
-          "Freshly prepared Sri Lankan rice and chicken curry with dhal and vegetables.",
+        description: "Freshly prepared Sri Lankan rice and chicken curry with dhal and vegetables.",
         image: "https://images.unsplash.com/photo-1512621776951-a57141f2e305",
         category: "Cooked Meals",
         quantity: 15,
@@ -78,8 +78,7 @@ export function seedDemoPosts() {
       {
         id: "demo-004",
         title: "Vegetable Fried Rice",
-        description:
-          "Fresh vegetable fried rice prepared for a community event.",
+        description: "Fresh vegetable fried rice prepared for a community event.",
         image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b",
         category: "Cooked Meals",
         quantity: 12,
@@ -93,8 +92,7 @@ export function seedDemoPosts() {
       {
         id: "demo-005",
         title: "Chocolate Cupcakes",
-        description:
-          "Homemade chocolate cupcakes left over from a birthday celebration.",
+        description: "Homemade chocolate cupcakes left over from a birthday celebration.",
         image: "https://images.unsplash.com/photo-1519869325930-281384150729",
         category: "Bakery & Bread",
         quantity: 18,
@@ -122,8 +120,7 @@ export function seedDemoPosts() {
       {
         id: "demo-007",
         title: "Vegetable Kottu",
-        description:
-          "Delicious vegetable kottu prepared fresh at a local restaurant.",
+        description: "Delicious vegetable kottu prepared fresh at a local restaurant.",
         image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38",
         category: "Cooked Meals",
         quantity: 10,
@@ -221,8 +218,7 @@ export function seedDemoPosts() {
       {
         id: "demo-014",
         title: "Fresh Green Beans",
-        description:
-          "Fresh green beans collected from a local vegetable supplier.",
+        description: "Fresh green beans collected from a local vegetable supplier.",
         image: "https://images.unsplash.com/photo-1567375698348-5d9d5ae99de0",
         category: "Vegetables",
         quantity: 4,
@@ -236,8 +232,7 @@ export function seedDemoPosts() {
       {
         id: "demo-015",
         title: "String Hoppers & Coconut Sambol",
-        description:
-          "Traditional Sri Lankan breakfast packets prepared this morning.",
+        description: "Traditional Sri Lankan breakfast packets prepared this morning.",
         image: "https://images.unsplash.com/photo-1547592180-85f173990554",
         category: "Cooked Meals",
         quantity: 15,
@@ -265,8 +260,7 @@ export function seedDemoPosts() {
       {
         id: "demo-017",
         title: "Packaged Biscuits",
-        description:
-          "Unopened biscuit packets available from a community event.",
+        description: "Unopened biscuit packets available from a community event.",
         image: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35",
         category: "Packaged Food",
         quantity: 30,

@@ -38,7 +38,9 @@ function HowItWorks() {
           ))}
         </ol>
       </div>
+    
     </section>
+    //already added TeamSection Here. but doesn't match so removed.
   );
 }
 

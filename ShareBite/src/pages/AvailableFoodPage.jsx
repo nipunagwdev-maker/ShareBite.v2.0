@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import foodCoverImage from "../assets/available-food-page-cover-image.jpg";
 import FoodCard from "../components/FoodCard.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
@@ -6,199 +6,93 @@ import SiteHeader from "../components/SiteHeader.jsx";
 import { loadPosts } from "../utils/postsStorage.js";
 import FoodSearchFilters from "../components/food/FoodSearchFilters.jsx";
 
-// Sample donations for demonstration
-const sampleFood = [
-  {
-    id: "sample-1",
-    title: "Fresh Rice & Curry",
-    description: "Freshly prepared rice with vegetable curry and dhal.",
-    image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800",
-    category: "Cooked Meals",
-    quantity: 15,
-    unit: "meal packets",
-    preparedAt: "Today, 11:30 AM",
-    expiresAt: "Today, 5:00 PM",
-    location: "Kuliyapitiya Town",
-    storage: "Keep refrigerated",
-    allergens: ["Dairy"],
-    status: "Available",
-  },
-  {
-    id: "sample-2",
-    title: "Fresh Bakery Buns",
-    description: "Freshly baked soft buns. Perfect for breakfast or snacks.",
-    image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800",
-    category: "Bakery & Bread",
-    quantity: 25,
-    unit: "pieces",
-    preparedAt: "Today, 8:00 AM",
-    expiresAt: "Tomorrow, 8:00 AM",
-    location: "Kurunegala Town",
-    storage: "Room temperature",
-    allergens: ["Wheat", "Gluten"],
-    status: "Available",
-  },
-  {
-    id: "sample-3",
-    title: "Fresh Bananas",
-    description: "Fresh ripe bananas available from a local fruit shop.",
-    image: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=800",
-    category: "Fruits",
-    quantity: 5,
-    unit: "kg",
-    preparedAt: "Today, 9:00 AM",
-    expiresAt: "Tomorrow, 9:00 AM",
-    location: "Kuliyapitiya Market",
-    storage: "Room temperature",
-    allergens: [],
-    status: "Available",
-  },
-  {
-    id: "sample-4",
-    title: "Fresh Vegetable Pack",
-    description: "A selection of fresh carrots, tomatoes and green vegetables.",
-    image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=800",
-    category: "Vegetables",
-    quantity: 10,
-    unit: "packets",
-    preparedAt: "Today, 7:00 AM",
-    expiresAt: "Tomorrow, 7:00 AM",
-    location: "Narammala Town",
-    storage: "Keep refrigerated",
-    allergens: [],
-    status: "Available",
-  },
-  {
-    id: "sample-5",
-    title: "Fresh Milk Bottles",
-    description: "Unopened fresh milk bottles available for collection.",
-    image: "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=800",
-    category: "Dairy Products",
-    quantity: 8,
-    unit: "pieces",
-    preparedAt: "Today, 6:00 AM",
-    expiresAt: "Tomorrow, 6:00 AM",
-    location: "Pannala Town",
-    storage: "Keep refrigerated",
-    allergens: ["Milk"],
-    status: "Available",
-  },
-  {
-    id: "sample-6",
-    title: "Fresh Vegetable Rice",
-    description: "Homemade vegetable fried rice packed and ready to share.",
-    image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=800",
-    category: "Cooked Meals",
-    quantity: 12,
-    unit: "meal packets",
-    preparedAt: "Today, 12:00 PM",
-    expiresAt: "Today, 6:00 PM",
-    location: "Wayamba University",
-    storage: "Keep refrigerated",
-    allergens: ["Soy"],
-    status: "Available",
-  },
-];
-
 function AvailableFoodPage() {
-  const [posts] = useState(loadPosts);
+  const [posts, setPosts] = useState(loadPosts);
 
-  const [filters, setFilters] = useState({
-    search: "",
-    location: "",
-    category: "",
-    expiry: "",
-    sort: "newest",
-  });
+  const [search, setSearch] = useState("");
+  const [selectedLocation, setSelectedLocation] = useState("All locations");
+  const [selectedCategory, setSelectedCategory] = useState("All categories");
+  const [deadlineSort, setDeadlineSort] = useState("none");
 
-  const allFood = [...posts, ...sampleFood];
+  // Load posts from localStorage
+  useEffect(() => {
+    setPosts(loadPosts());
+  }, []);
 
-  const availableFood = allFood.filter(
-    (food) => (food.status || "Available") === "Available",
+  // Get unique locations
+  const locations = useMemo(
+    () =>
+      [...new Set(posts.map((post) => post.location).filter(Boolean))].sort(),
+    [posts],
   );
 
-  // Get unique filter options
-  const locations = [
-    ...new Set(availableFood.map((food) => food.location).filter(Boolean)),
-  ].sort();
+  // Get unique categories
+  const categories = useMemo(
+    () =>
+      [...new Set(posts.map((post) => post.category).filter(Boolean))].sort(),
+    [posts],
+  );
 
-  const categories = [
-    ...new Set(availableFood.map((food) => food.category).filter(Boolean)),
-  ].sort();
-
-  // Check whether a donation expires today or tomorrow
-  const matchesExpiry = (expiresAt, period) => {
-    if (!period) return true;
-
-    const value = String(expiresAt || "").toLowerCase();
-
-    if (period === "today" && value.startsWith("today")) return true;
-    if (period === "tomorrow" && value.startsWith("tomorrow")) return true;
-
-    const date = new Date(expiresAt);
-
-    if (Number.isNaN(date.getTime())) return false;
-
-    const now = new Date();
-    const target = new Date(now);
-    target.setDate(target.getDate() + (period === "tomorrow" ? 1 : 0));
-
-    return (
-      date.getFullYear() === target.getFullYear() &&
-      date.getMonth() === target.getMonth() &&
-      date.getDate() === target.getDate()
+  // Filter and sort food
+  const availableFood = useMemo(() => {
+    let filtered = posts.filter(
+      (food) => (food.status || "Available") === "Available",
     );
-  };
 
-  // Apply search and filters
-  const filteredFood = availableFood.filter((food) => {
-    const searchText = filters.search.toLowerCase().trim();
+    // Search by food name or description
+    if (search.trim()) {
+      const query = search.toLowerCase().trim();
 
-    const matchesSearch =
-      !searchText ||
-      food.title?.toLowerCase().includes(searchText) ||
-      food.description?.toLowerCase().includes(searchText) ||
-      food.category?.toLowerCase().includes(searchText);
-
-    const matchesLocation =
-      !filters.location || food.location === filters.location;
-
-    const matchesCategory =
-      !filters.category || food.category === filters.category;
-
-    const matchesExpiryPeriod = matchesExpiry(food.expiresAt, filters.expiry);
-
-    return (
-      matchesSearch && matchesLocation && matchesCategory && matchesExpiryPeriod
-    );
-  });
-
-  // Sort results
-  const sortedFood = [...filteredFood].sort((a, b) => {
-    if (filters.sort === "newest") {
-      return (
-        new Date(b.createdAt || 0).getTime() -
-        new Date(a.createdAt || 0).getTime()
+      filtered = filtered.filter(
+        (food) =>
+          food.title?.toLowerCase().includes(query) ||
+          food.description?.toLowerCase().includes(query),
       );
     }
 
-    const dateA = new Date(a.expiresAt).getTime();
-    const dateB = new Date(b.expiresAt).getTime();
+    // Filter by location
+    if (selectedLocation !== "All locations") {
+      filtered = filtered.filter((food) => food.location === selectedLocation);
+    }
 
-    const validA = Number.isNaN(dateA) ? Infinity : dateA;
-    const validB = Number.isNaN(dateB) ? Infinity : dateB;
+    // Filter by category
+    if (selectedCategory !== "All categories") {
+      filtered = filtered.filter((food) => food.category === selectedCategory);
+    }
 
-    return validA - validB;
-  });
+    // Sort by deadline
+    if (deadlineSort !== "none") {
+      filtered.sort((a, b) => {
+        const dateA = new Date(a.expiresAt).getTime();
+        const dateB = new Date(b.expiresAt).getTime();
 
-  const latest = availableFood[0];
+        return deadlineSort === "soonest" ? dateA - dateB : dateB - dateA;
+      });
+    }
 
-  const handleClaim = (id) => {
+    return filtered;
+  }, [posts, search, selectedLocation, selectedCategory, deadlineSort]);
+
+  // Latest available donation
+  const latest = posts
+    .filter((food) => (food.status || "Available") === "Available")
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
+
+  // Clear all filters
+  function clearFilters() {
+    setSearch("");
+    setSelectedLocation("All locations");
+    setSelectedCategory("All categories");
+    setDeadlineSort("none");
+  }
+
+  // Handle food claim
+  function handleClaim(id) {
     const selectedFood = availableFood.find((food) => food.id === id);
 
     if (!selectedFood) return;
 
-    if (String(id).startsWith("sample-")) {
+    if (String(id).startsWith("demo-")) {
       alert(
         "This is a demonstration donation. Real claiming is not available yet.",
       );
@@ -208,7 +102,13 @@ function AvailableFoodPage() {
     alert(
       `You selected ${selectedFood.title}! Claim functionality coming soon.`,
     );
-  };
+  }
+
+  const hasActiveFilters =
+    search ||
+    selectedLocation !== "All locations" ||
+    selectedCategory !== "All categories" ||
+    deadlineSort !== "none";
 
   return (
     <div className="flex min-h-screen flex-col bg-white font-sans text-ink">
@@ -272,14 +172,143 @@ function AvailableFoodPage() {
         {/* Available Food Section */}
         <section id="food-list" className="scroll-mt-16 bg-tint py-20">
           <div className="mx-auto max-w-6xl px-6">
+            {/* Section Heading */}
             <div>
               <h2 className="text-3xl font-bold tracking-tight text-brand-dark">
-                Find food in your community
+                Available Food
               </h2>
 
               <p className="mt-2 text-muted">
-                Search and discover available food donations near you.
+                Discover surplus food available in your community.
               </p>
+            </div>
+
+            {/* Search and Filters */}
+            <div className="mt-8 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-line sm:p-6">
+              {/* Search Bar */}
+              <div className="relative">
+                <svg
+                  className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <circle cx="11" cy="11" r="7" strokeWidth="2" />
+                  <path d="m16 16 4 4" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search food (e.g. Rice, Bread, Fruits...)"
+                  className="w-full rounded-xl border-2 border-line bg-white py-3.5 pr-4 pl-12 transition focus:border-brand focus:outline-none"
+                />
+              </div>
+
+              {/* Filters */}
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Location */}
+                <div>
+                  <label
+                    htmlFor="location-filter"
+                    className="mb-2 block text-sm font-bold text-ink"
+                  >
+                    <span className="mr-2">📍</span>
+                    Location
+                  </label>
+
+                  <select
+                    id="location-filter"
+                    value={selectedLocation}
+                    onChange={(e) => setSelectedLocation(e.target.value)}
+                    className="w-full rounded-xl border-2 border-line bg-white px-4 py-3 focus:border-brand focus:outline-none"
+                  >
+                    <option>All locations</option>
+
+                    {locations.map((location) => (
+                      <option key={location} value={location}>
+                        {location}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Category */}
+                <div>
+                  <label
+                    htmlFor="category-filter"
+                    className="mb-2 block text-sm font-bold text-ink"
+                  >
+                    <span className="mr-2">🍱</span>
+                    Category
+                  </label>
+
+                  <select
+                    id="category-filter"
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="w-full rounded-xl border-2 border-line bg-white px-4 py-3 focus:border-brand focus:outline-none"
+                  >
+                    <option>All categories</option>
+
+                    {categories.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Deadline */}
+                <div>
+                  <label
+                    htmlFor="deadline-filter"
+                    className="mb-2 block text-sm font-bold text-ink"
+                  >
+                    <span className="mr-2">⏰</span>
+                    Sort by deadline
+                  </label>
+
+                  <select
+                    id="deadline-filter"
+                    value={deadlineSort}
+                    onChange={(e) => setDeadlineSort(e.target.value)}
+                    className="w-full rounded-xl border-2 border-line bg-white px-4 py-3 focus:border-brand focus:outline-none"
+                  >
+                    <option value="none">Default order</option>
+                    <option value="soonest">Ending soonest</option>
+                    <option value="latest">Latest deadline</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Results and Clear Filters */}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <p className="text-sm text-muted">
+                  Showing{" "}
+                  <strong className="text-brand-dark">
+                    {availableFood.length}
+                  </strong>{" "}
+                  of{" "}
+                  {
+                    posts.filter(
+                      (food) => (food.status || "Available") === "Available",
+                    ).length
+                  }{" "}
+                  available donations
+                </p>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="text-sm font-bold text-tomato transition hover:text-tomato-dark"
+                  >
+                    Clear all filters ✕
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Search and Filters Component */}
@@ -293,9 +322,9 @@ function AvailableFoodPage() {
 
             {/* Demo Notice */}
             <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-              <strong>Demo mode:</strong> Some food listings are sample
-              donations created to demonstrate ShareBite. They are not real
-              offers and cannot be claimed.
+              <strong>Demo mode:</strong> Sample food listings are created to
+              demonstrate ShareBite. They are not real offers and cannot be
+              claimed.
             </div>
 
             {/* Food Cards */}
@@ -314,20 +343,13 @@ function AvailableFoodPage() {
                 </h3>
 
                 <p className="mx-auto mt-2 max-w-md text-muted">
-                  Try changing your search or filters to discover other
-                  available donations.
+                  Try changing your search or filters to discover more available
+                  food.
                 </p>
 
                 <button
-                  onClick={() =>
-                    setFilters({
-                      search: "",
-                      location: "",
-                      category: "",
-                      expiry: "",
-                      sort: "newest",
-                    })
-                  }
+                  type="button"
+                  onClick={clearFilters}
                   className="mt-6 rounded-full bg-brand px-6 py-3 font-bold text-white transition hover:bg-brand-dark"
                 >
                   Clear filters
