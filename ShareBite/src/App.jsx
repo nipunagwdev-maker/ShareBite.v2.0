@@ -4,6 +4,7 @@ import AvailableFoodPage from "./pages/AvailableFoodPage.jsx";
 import Posts from "./pages/Posts.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import Contact from "./pages/Contact.jsx";
+import DeliveryPage from "./pages/DeliveryPage";
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
       <Route path="/posts" element={<Posts />} />
       <Route path="/LoginPage" element={<LoginPage />} />
       <Route path="/Contact" element={<Contact />} />
+       <Route path="/delivery" element={<DeliveryPage />} />
     </Routes>
   );
 }
