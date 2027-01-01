@@ -4,6 +4,7 @@ import FoodCard from "../components/FoodCard.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import SiteHeader from "../components/SiteHeader.jsx";
 import { loadPosts } from "../utils/postsStorage.js";
+import FoodSearchFilters from "../components/food/FoodSearchFilters.jsx";
 
 function AvailableFoodPage() {
   const [posts, setPosts] = useState(loadPosts);
@@ -128,10 +129,10 @@ function AvailableFoodPage() {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <a
-                href="#food-list"
+                href="#food-search"
                 className="rounded-full bg-tomato px-7 py-3 font-bold text-white transition hover:-translate-y-0.5 hover:bg-tomato-dark"
               >
-                See available food
+                Find Food
               </a>
 
               <a
@@ -310,6 +311,15 @@ function AvailableFoodPage() {
               </div>
             </div>
 
+            {/* Search and Filters Component */}
+            <FoodSearchFilters
+              filters={filters}
+              onFilterChange={setFilters}
+              locations={locations}
+              categories={categories}
+              resultCount={sortedFood.length}
+            />
+
             {/* Demo Notice */}
             <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
               <strong>Demo mode:</strong> Sample food listings are created to
@@ -318,15 +328,15 @@ function AvailableFoodPage() {
             </div>
 
             {/* Food Cards */}
-            {availableFood.length > 0 ? (
+            {sortedFood.length > 0 ? (
               <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {availableFood.map((food) => (
+                {sortedFood.map((food) => (
                   <FoodCard key={food.id} food={food} onClaim={handleClaim} />
                 ))}
               </div>
             ) : (
               <div className="mt-10 rounded-3xl bg-white px-6 py-16 text-center shadow-sm">
-                <div className="text-5xl">🍱</div>
+                <div className="text-5xl">🔍</div>
 
                 <h3 className="mt-5 text-xl font-bold text-brand-dark">
                   No matching food found
