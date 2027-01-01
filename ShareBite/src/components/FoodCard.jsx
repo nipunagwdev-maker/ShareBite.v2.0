@@ -1,4 +1,11 @@
+import { useNavigate } from "react-router-dom";
+
 function FoodCard({ food, onClaim }) {
+  const navigate = useNavigate();
+
+  // Safety guard so the app never crashes if food is temporarily undefined
+  if (!food) return null;
+
   const {
     id,
     title,
@@ -16,6 +23,15 @@ function FoodCard({ food, onClaim }) {
   } = food;
 
   const isAvailable = status === "Available";
+
+  const handleClaimClick = () => {
+    // Run existing onClaim handler if passed from the parent page
+    if (onClaim) {
+      onClaim(id);
+    }
+    // Navigate to DeliveryPage and pass the claimed food object
+    navigate("/delivery", { state: { food } });
+  };
 
   return (
     <article className="overflow-hidden rounded-3xl bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand/10">
@@ -120,7 +136,7 @@ function FoodCard({ food, onClaim }) {
         <button
           type="button"
           disabled={!isAvailable}
-          onClick={() => onClaim(id)}
+          onClick={handleClaimClick}
           className="mt-6 w-full rounded-full bg-brand px-5 py-3 font-bold text-white transition hover:bg-brand-dark active:scale-95 disabled:cursor-not-allowed disabled:bg-gray-300"
         >
           {isAvailable ? "Claim Food" : "Unavailable"}
@@ -131,3 +147,4 @@ function FoodCard({ food, onClaim }) {
 }
 
 export default FoodCard;
+
